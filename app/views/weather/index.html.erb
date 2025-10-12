@@ -1,0 +1,192 @@
+<!-- Weather Search Form -->
+<div class="search-form">
+  <%= form_with url: weather_search_path, method: :post, local: true, class: "row g-3" do |form| %>
+    <div class="col-md-8">
+      <%= form.text_field :address, 
+          placeholder: "Enter an address (e.g., 123 Main St, New York, NY 10001)", 
+          class: "form-control form-control-lg",
+          value: params[:address],
+          required: true %>
+    </div>
+    <div class="col-md-4">
+      <%= form.submit "Get Weather", class: "btn btn-search btn-lg w-100" %>
+    </div>
+  <% end %>
+</div>
+
+<!-- Error Message Display -->
+<% if @error_message %>
+  <div class="error-message">
+    <i class="fas fa-exclamation-triangle"></i>
+    <%= @error_message %>
+  </div>
+<% end %>
+
+<!-- Weather Data Display -->
+<% if @weather_data && !@weather_data[:error] %>
+  <div class="weather-card">
+    <!-- Cache Status Indicator -->
+    <div class="text-end mb-3">
+      <span class="cache-indicator <%= @weather_data[:cached] ? 'cached' : 'fresh' %>">
+        <i class="fas fa-<%= @weather_data[:cached] ? 'database' : 'sync' %>"></i>
+        <%= @weather_data[:cached] ? 'Cached Result' : 'Fresh Data' %>
+      </span>
+    </div>
+    
+    <!-- Location Information -->
+    <div class="text-center mb-4">
+      <h2 class="h3">
+        <i class="fas fa-map-marker-alt"></i>
+        <%= @weather_data[:location][:name] %>, <%= @weather_data[:location][:country] %>
+      </h2>
+      <p class="text-light">
+        <small>
+          <i class="fas fa-clock"></i>
+          Last updated: <%= @weather_data[:timestamp].strftime("%B %d, %Y at %I:%M %p") %>
+        </small>
+      </p>
+    </div>
+    
+    <!-- Current Weather -->
+    <div class="row align-items-center">
+      <div class="col-md-6 text-center">
+        <div class="weather-icon">
+          <% if @weather_data[:current][:icon] %>
+            <img src="https://openweathermap.org/img/wn/<%= @weather_data[:current][:icon] %>@2x.png" 
+                 alt="<%= @weather_data[:current][:description] %>" 
+                 class="img-fluid">
+          <% else %>
+            <i class="fas fa-cloud-sun"></i>
+          <% end %>
+        </div>
+        <h3 class="text-light"><%= @weather_data[:current][:description] %></h3>
+      </div>
+      
+      <div class="col-md-6 text-center">
+        <div class="temperature">
+          <%= @weather_data[:current][:temperature] %>°F
+        </div>
+        <p class="text-light">
+          Feels like <%= @weather_data[:current][:feels_like] %>°F
+        </p>
+      </div>
+    </div>
+    
+    <!-- Weather Details Grid -->
+    <div class="weather-details">
+      <div class="detail-item">
+        <div class="detail-label">Humidity</div>
+        <div class="detail-value">
+          <i class="fas fa-tint"></i> <%= @weather_data[:current][:humidity] %>%
+        </div>
+      </div>
+      
+      <div class="detail-item">
+        <div class="detail-label">Pressure</div>
+        <div class="detail-value">
+          <i class="fas fa-tachometer-alt"></i> <%= @weather_data[:current][:pressure] %> hPa
+        </div>
+      </div>
+      
+      <div class="detail-item">
+        <div class="detail-label">Wind Speed</div>
+        <div class="detail-value">
+          <i class="fas fa-wind"></i> <%= @weather_data[:current][:wind_speed] %> mph
+        </div>
+      </div>
+      
+      <% if @weather_data[:current][:wind_direction] %>
+        <div class="detail-item">
+          <div class="detail-label">Wind Direction</div>
+          <div class="detail-value">
+            <i class="fas fa-compass"></i> <%= @weather_data[:current][:wind_direction] %>°
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  
+  <!-- 5-Day Forecast (Bonus Feature) -->
+  <% if @weather_data[:forecast] && @weather_data[:forecast].any? %>
+    <div class="mt-4">
+      <h3 class="text-center mb-4">
+        <i class="fas fa-calendar-alt"></i> 5-Day Forecast
+      </h3>
+      
+      <div class="row">
+        <% @weather_data[:forecast].each do |day| %>
+          <div class="col-md-2 col-sm-4 col-6">
+            <div class="forecast-card">
+              <div class="fw-bold">
+                <%= Date.parse(day[:date]).strftime("%a") %>
+              </div>
+              <div class="text-muted small">
+                <%= Date.parse(day[:date]).strftime("%m/%d") %>
+              </div>
+              
+              <% if day[:icon] %>
+                <img src="https://openweathermap.org/img/wn/<%= day[:icon] %>@2x.png" 
+                     alt="<%= day[:description] %>" 
+                     class="img-fluid my-2" 
+                     style="max-height: 50px;">
+              <% end %>
+              
+              <div class="fw-bold text-primary">
+                <%= day[:high] %>°F
+              </div>
+              <div class="text-muted small">
+                <%= day[:low] %>°F
+              </div>
+              <div class="text-muted small">
+                <%= day[:description] %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  
+  <!-- API Information -->
+  <div class="mt-4 text-center">
+    <small class="text-muted">
+      <i class="fas fa-info-circle"></i>
+      Weather data provided by 
+      <a href="https://openweathermap.org" target="_blank" class="text-decoration-none">OpenWeatherMap</a>
+    </small>
+  </div>
+<% end %>
+
+<!-- Instructions for First-Time Users -->
+<% unless @weather_data %>
+  <div class="text-center mt-5">
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <h4 class="text-muted mb-4">How to Use This Weather App</h4>
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <div class="text-center">
+              <i class="fas fa-search fa-2x text-primary mb-2"></i>
+              <h5>1. Enter Address</h5>
+              <p class="text-muted small">Type any address, city, or zip code</p>
+            </div>
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="text-center">
+              <i class="fas fa-cloud-sun fa-2x text-primary mb-2"></i>
+              <h5>2. Get Weather</h5>
+              <p class="text-muted small">View current conditions and forecast</p>
+            </div>
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="text-center">
+              <i class="fas fa-database fa-2x text-primary mb-2"></i>
+              <h5>3. Cached Results</h5>
+              <p class="text-muted small">Data is cached for 30 minutes by zip code</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
